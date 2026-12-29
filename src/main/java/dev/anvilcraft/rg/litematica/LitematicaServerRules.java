@@ -4,7 +4,7 @@ import dev.anvilcraft.rg.api.RGEnvironment;
 import dev.anvilcraft.rg.api.Rule;
 import dev.anvilcraft.rg.api.server.RGServerRules;
 
-@RGServerRules(LitematicaRG.MODID)
+@RGServerRules(value = LitematicaRG.MODID, languages = {"zh_cn", "en_us"})
 public class LitematicaServerRules {
     @Rule(env = RGEnvironment.SERVER, categories = {"syncmatica"})
     public static boolean enableSyncmatica = true;

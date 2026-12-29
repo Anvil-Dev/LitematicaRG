@@ -1,5 +1,6 @@
 package dev.anvilcraft.rg.litematica.tool;
 
+import dev.anvilcraft.lib.v2.wheel.api.WheelEntryRenderer;
 import dev.anvilcraft.lib.v2.wheel.api.WheelMenuBuilder;
 import dev.anvilcraft.lib.v2.wheel.api.WheelMenuModel;
 import dev.anvilcraft.lib.v2.wheel.api.WheelSelectionEffect;
@@ -13,12 +14,15 @@ import dev.anvilcraft.rg.litematica.selection.AreaSelectionManager;
 import dev.anvilcraft.rg.litematica.selection.SubRegion;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.neoforge.client.event.InputEvent;
@@ -55,9 +59,11 @@ public final class ToolController {
 
     public void setCurrentMode(@NotNull ToolMode mode) {
         this.currentMode = mode;
-        RGClientNotifier.actionBar(Component.literal("Tool Mode: ")
-            .withStyle(ChatFormatting.GRAY)
-            .append(mode.displayName().copy().withStyle(ChatFormatting.GOLD)));
+        RGClientNotifier.actionBar(
+            Component.translatableWithFallback("litematica_rg.msg.tool_mode", "Tool Mode: ")
+                .withStyle(ChatFormatting.GRAY)
+                .append(mode.displayName().copy().withStyle(ChatFormatting.GOLD))
+        );
     }
 
     public void cycleMode(int delta) {
@@ -73,10 +79,42 @@ public final class ToolController {
             .selectionEffect(WheelSelectionEffect.ANNULAR_SECTOR)
             .withoutFocus();
         for (ToolMode mode : ToolMode.values()) {
-            builder.action(mode.id(), mode.displayName(), ctx -> this.setCurrentMode(mode));
+            boolean active = mode == this.currentMode;
+            builder.action(
+                mode.id(),
+                mode.displayName(),
+                createModeRenderer(mode, active),
+                ctx -> this.setCurrentMode(mode)
+            );
         }
         WheelMenuModel model = builder.build();
         this.wheelController.openTap(model);
+    }
+
+    private static WheelEntryRenderer createModeRenderer(@NotNull ToolMode mode, boolean active) {
+        ItemStack icon = new ItemStack(iconForMode(mode));
+        String labelText = mode.displayName().getString();
+        int textColor = active ? 0xFFFBBF24 : 0xFFE2E8F0;
+        return (graphics, pose, width, height) -> {
+            graphics.item(icon, -8, -10);
+            Font font = Minecraft.getInstance().font;
+            String clipped = font.plainSubstrByWidth(labelText, Math.max(44, width - 4));
+            graphics.text(font, clipped, -font.width(clipped) / 2, 7, textColor, true);
+        };
+    }
+
+    private static ItemLike iconForMode(@NotNull ToolMode mode) {
+        return switch (mode) {
+            case AREA_SELECTION -> Items.STICK;
+            case SCHEMATIC_PLACEMENT -> Items.STRUCTURE_BLOCK;
+            case FILL -> Items.BRICKS;
+            case REPLACE_BLOCK -> Items.PISTON;
+            case PASTE_SCHEMATIC -> Items.WRITABLE_BOOK;
+            case GRID_PASTE -> Items.IRON_BARS;
+            case MOVE -> Items.ENDER_PEARL;
+            case DELETE -> Items.TNT;
+            case REBUILD -> Items.ANVIL;
+        };
     }
 
     public boolean isHoldingTool(@NotNull LocalPlayer player) {

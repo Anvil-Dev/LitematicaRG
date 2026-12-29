@@ -105,7 +105,7 @@ public final class MaterialListManager implements HudLayer {
             entries.add(new MaterialListEntry(block, item, total, missing, available));
         }
         entries.sort(Comparator.comparingInt(MaterialListEntry::missing).reversed()
-            .thenComparingInt(MaterialListEntry::totalRequired).reversed());
+            .thenComparing(Comparator.comparingInt(MaterialListEntry::totalRequired).reversed()));
 
         this.cachedEntries = List.copyOf(entries);
         this.lastRefreshMs = System.currentTimeMillis();

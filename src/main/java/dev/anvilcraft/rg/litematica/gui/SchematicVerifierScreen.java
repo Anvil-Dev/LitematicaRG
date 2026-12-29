@@ -23,42 +23,59 @@ public class SchematicVerifierScreen extends Screen {
         this.parent = parent;
     }
 
+    private int contentWidth() {
+        return Math.min(460, Math.max(300, this.width - 24));
+    }
+
+    private int rightButtonWidth(int contentW) {
+        return Math.min(92, Math.max(66, (contentW - 140) / 2));
+    }
+
     @Override
     protected void init() {
         this.clearWidgets();
         SchematicVerifier verifier = SchematicVerifier.getInstance();
         verifier.scan(PlacementManager.getInstance().getSelectedPlacement());
 
-        int left = Math.max(20, (this.width - 460) / 2);
-        int contentW = Math.min(460, this.width - 40);
+        int contentW = this.contentWidth();
+        int left = (this.width - contentW) / 2;
+        int btnW = this.rightButtonWidth(contentW);
 
-        this.addRenderableWidget(Button.builder(Component.literal("Rescan Placement"), b -> this.init())
-            .bounds(left, 40, 128, 20).build());
+        this.addRenderableWidget(Button.builder(
+            Component.translatableWithFallback("litematica_rg.gui.verifier.rescan", "Rescan Placement"),
+            b -> this.init()
+        ).bounds(left, 40, Math.min(128, contentW / 2), 20).build());
 
-        int y = 78;
+        int y = 74;
         for (VerifierCategory cat : VerifierCategory.values()) {
             boolean highlighted = verifier.isHighlighted(cat);
             boolean ignored = verifier.isIgnored(cat);
 
+            Component stateComp = Component.translatableWithFallback(
+                highlighted ? "litematica_rg.gui.state.on" : "litematica_rg.gui.state.off",
+                highlighted ? "ON" : "OFF"
+            );
             this.addRenderableWidget(Button.builder(
-                Component.literal(highlighted ? "Highlight: ON" : "Highlight: OFF")
+                Component.translatableWithFallback("litematica_rg.gui.verifier.highlight", "Highlight: %s", stateComp)
                     .withStyle(highlighted ? ChatFormatting.GREEN : ChatFormatting.GRAY),
                 b -> {
                     verifier.toggleHighlight(cat);
                     this.init();
                 }
-            ).bounds(left + contentW - 196, y, 96, 20).build());
+            ).bounds(left + contentW - btnW * 2 - 4, y, btnW, 20).build());
 
             this.addRenderableWidget(Button.builder(
-                Component.literal(ignored ? "Ignored" : "Active")
-                    .withStyle(ignored ? ChatFormatting.RED : ChatFormatting.AQUA),
+                Component.translatableWithFallback(
+                    ignored ? "litematica_rg.gui.verifier.ignored" : "litematica_rg.gui.verifier.active",
+                    ignored ? "Ignored" : "Active"
+                ).withStyle(ignored ? ChatFormatting.RED : ChatFormatting.AQUA),
                 b -> {
                     verifier.toggleIgnore(cat);
                     this.init();
                 }
-            ).bounds(left + contentW - 94, y, 94, 20).build());
+            ).bounds(left + contentW - btnW, y, btnW, 20).build());
 
-            y += 28;
+            y += 26;
         }
 
         this.addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> this.onClose())
@@ -71,15 +88,37 @@ public class SchematicVerifierScreen extends Screen {
         graphics.fill(0, 0, this.width, 34, 0xEE18202D);
         graphics.text(this.font, this.title, (this.width - this.font.width(this.title)) / 2, 12, 0xFFF1F5F9, true);
 
-        int left = Math.max(20, (this.width - 460) / 2);
-        SchematicVerifier verifier = SchematicVerifier.getInstance();
-        graphics.text(this.font, "Correct Blocks: " + verifier.getCorrectBlocks(), left + 144, 46, 0xFF4ADE80, true);
+        int contentW = this.contentWidth();
+        int left = (this.width - contentW) / 2;
+        int btnW = this.rightButtonWidth(contentW);
+        int rescanW = Math.min(128, contentW / 2);
 
-        int y = 84;
+        SchematicVerifier verifier = SchematicVerifier.getInstance();
+        String correctText = Component.translatableWithFallback(
+            "litematica_rg.gui.verifier.correct_blocks",
+            "Correct Blocks: %s",
+            verifier.getCorrectBlocks()
+        ).getString();
+        graphics.text(
+            this.font,
+            this.font.plainSubstrByWidth(correctText, Math.max(60, contentW - rescanW - 10)),
+            left + rescanW + 10,
+            46,
+            0xFF4ADE80,
+            true
+        );
+
+        int maxLabelW = Math.max(60, contentW - btnW * 2 - 28);
+        int y = 80;
         for (VerifierCategory cat : VerifierCategory.values()) {
             graphics.fill(left, y - 2, left + 10, y + 10, cat.color());
-            graphics.text(this.font, cat.name() + ": " + verifier.getCount(cat), left + 18, y, 0xFFE2E8F0, false);
-            y += 28;
+            String catName = Component.translatableWithFallback(
+                "litematica_rg.verifier.category." + cat.name().toLowerCase(),
+                cat.name()
+            ).getString();
+            String line = catName + ": " + verifier.getCount(cat);
+            graphics.text(this.font, this.font.plainSubstrByWidth(line, maxLabelW), left + 16, y, 0xFFE2E8F0, false);
+            y += 26;
         }
         super.extractRenderState(graphics);
     }

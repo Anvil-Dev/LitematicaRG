@@ -1,12 +1,14 @@
 package dev.anvilcraft.rg.litematica;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.anvilcraft.rg.api.RGRule;
 import dev.anvilcraft.rg.api.client.gui.RGConfigScreen;
 import dev.anvilcraft.rg.api.client.hud.RGClientNotifier;
 import dev.anvilcraft.rg.api.client.keybind.ChordKeybind;
 import dev.anvilcraft.rg.api.client.keybind.KeyContext;
 import dev.anvilcraft.rg.api.client.keybind.RGKeybindManager;
 import dev.anvilcraft.rg.api.client.keybind.TriggerMode;
+import dev.anvilcraft.rg.client.RollingGateClient;
 import dev.anvilcraft.rg.litematica.analysis.MaterialListManager;
 import dev.anvilcraft.rg.litematica.gui.AreaSelectionScreen;
 import dev.anvilcraft.rg.litematica.gui.LitematicaMainScreen;
@@ -37,7 +39,6 @@ public class LitematicaClient {
     public LitematicaClient(@NotNull IEventBus modEventBus, @NotNull ModContainer modContainer) {
         RGConfigScreen.registerForMod(modContainer, LitematicaRG.MODID);
         AreaSelectionManager.getInstance().load();
-        PlacementManager.getInstance().load();
 
         registerKeybinds();
         LitematicaProjectionManager.getInstance().init();
@@ -46,6 +47,7 @@ public class LitematicaClient {
         EasyPlaceHandler.getInstance().init();
 
         modEventBus.addListener(this::onRegisterHudLayers);
+        NeoForge.EVENT_BUS.addListener(this::onLoggingIn);
         NeoForge.EVENT_BUS.addListener(this::onLoggingOut);
     }
 
@@ -53,8 +55,25 @@ public class LitematicaClient {
         event.registerAboveAll(MaterialListManager.HUD_LAYER_ID, MaterialListManager.getInstance());
     }
 
+    private void onLoggingIn(@NotNull ClientPlayerNetworkEvent.LoggingIn event) {
+        PlacementManager.getInstance().ensureLoaded();
+    }
+
     private void onLoggingOut(@NotNull ClientPlayerNetworkEvent.LoggingOut event) {
         SyncmaticaClientManager.getInstance().clear();
+    }
+
+    @SuppressWarnings("unchecked")
+    public static boolean toggleBooleanRule(@NotNull String ruleKey, @NotNull String fallbackLabel) {
+        RGRule<?> rule = RollingGateClient.CLIENT_RULE_MANAGER.getRule(ruleKey);
+        if (rule != null && rule.type() == Boolean.class) {
+            boolean next = !Boolean.TRUE.equals(rule.getValue());
+            RollingGateClient.CLIENT_RULE_MANAGER.setRuleValue((RGRule<Boolean>) rule, next);
+            RGClientNotifier.notifyRule(rule, next);
+            return next;
+        }
+        RGClientNotifier.notifyToggle(fallbackLabel, false);
+        return false;
     }
 
     private static void registerKeybinds() {
@@ -108,7 +127,7 @@ public class LitematicaClient {
         mgr.register(ChordKeybind.builder(LitematicaRG.MODID + ":open_area_selections")
             .namespace(LitematicaRG.MODID)
             .displayName(Component.translatableWithFallback("litematica_rg.keybind.open_area_selections", "Open Area Selections"))
-            .defaultKeys(InputConstants.KEY_M, InputConstants.KEY_S)
+            .defaultKeys(InputConstants.KEY_M, InputConstants.KEY_U)
             .context(KeyContext.INGAME)
             .ordered(true)
             .onTrigger(() -> Minecraft.getInstance().gui.setScreen(new AreaSelectionScreen(null)))
@@ -120,28 +139,22 @@ public class LitematicaClient {
             .defaultKeys(InputConstants.KEY_M, InputConstants.KEY_R)
             .context(KeyContext.INGAME)
             .ordered(true)
-            .onTrigger(() -> {
-                LitematicaClientRules.enableRendering = !LitematicaClientRules.enableRendering;
-                RGClientNotifier.notifyToggle("Schematic Rendering", LitematicaClientRules.enableRendering);
-            })
+            .onTrigger(() -> toggleBooleanRule("enable_rendering", "Schematic Rendering"))
             .build());
 
         mgr.register(ChordKeybind.builder(LitematicaRG.MODID + ":toggle_easy_place")
             .namespace(LitematicaRG.MODID)
             .displayName(Component.translatableWithFallback("litematica_rg.keybind.toggle_easy_place", "Toggle Easy Place"))
-            .defaultKeys(InputConstants.KEY_M, InputConstants.KEY_E)
+            .defaultKeys(InputConstants.KEY_M, InputConstants.KEY_Y)
             .context(KeyContext.INGAME)
             .ordered(true)
-            .onTrigger(() -> {
-                LitematicaClientRules.easyPlaceMode = !LitematicaClientRules.easyPlaceMode;
-                RGClientNotifier.notifyToggle("Easy Place", LitematicaClientRules.easyPlaceMode);
-            })
+            .onTrigger(() -> toggleBooleanRule("easy_place_mode", "Easy Place"))
             .build());
 
         mgr.register(ChordKeybind.builder(LitematicaRG.MODID + ":open_tool_wheel")
             .namespace(LitematicaRG.MODID)
             .displayName(Component.translatableWithFallback("litematica_rg.keybind.open_tool_wheel", "Open Tool Mode Wheel"))
-            .defaultKeys(InputConstants.KEY_M, InputConstants.KEY_W)
+            .defaultKeys(InputConstants.KEY_M, InputConstants.KEY_K)
             .context(KeyContext.INGAME)
             .ordered(true)
             .onTrigger(() -> ToolController.getInstance().openToolWheel())

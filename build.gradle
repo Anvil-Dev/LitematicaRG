@@ -31,7 +31,16 @@ repositories {
 
 dependencies {
     implementation "dev.anvilcraft.rg:RollingGate:${rolling_gate_version}"
-    implementation "dev.anvilcraft.lib:anvillib-neoforge-26.4:${anvillib_version}"
+    implementation "dev.anvilcraft.lib:anvillib-wheel-neoforge-26.4:${anvillib_version}"
+    implementation "dev.anvilcraft.lib:anvillib-rendering-neoforge-26.4:${anvillib_version}"
+    implementation "dev.anvilcraft.lib:anvillib-network-neoforge-26.4:${anvillib_version}"
+    jarJar("dev.anvilcraft.lib:anvillib-wheel-neoforge-26.4:${anvillib_version}:slim") {
+        transitive = false
+        version {
+            strictly "[2.0.0,)"
+            prefer "${anvillib_version}"
+        }
+    }
 }
 
 base {

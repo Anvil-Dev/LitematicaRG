@@ -31,7 +31,21 @@ ordering = "NONE"
 side = "BOTH"
 
 [[dependencies."${mod_id}"]]
-modId = "anvillib"
+modId = "anvillib_wheel"
+type = "required"
+versionRange = "[2.0.0,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies."${mod_id}"]]
+modId = "anvillib_rendering"
+type = "required"
+versionRange = "[2.0.0,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies."${mod_id}"]]
+modId = "anvillib_network"
 type = "required"
 versionRange = "[2.0.0,)"
 ordering = "NONE"

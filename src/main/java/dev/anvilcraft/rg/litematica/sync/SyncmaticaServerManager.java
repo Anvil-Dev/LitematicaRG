@@ -12,6 +12,7 @@ import dev.anvilcraft.rg.litematica.network.SyncmaticaPlacementSyncPacket;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.storage.LevelResource;
@@ -71,12 +72,18 @@ public final class SyncmaticaServerManager {
 
     public void syncAllToPlayer(@NotNull ServerPlayer player) {
         if (!LitematicaServerRules.enableSyncmatica) return;
+        if (!player.connection.hasChannel(SyncmaticaPlacementSyncPacket.TYPE)) return;
         PacketDistributor.sendToPlayer(player, new SyncmaticaPlacementSyncPacket(new ArrayList<>(this.entries.values())));
     }
 
     public void broadcastAll() {
         if (this.server == null || !LitematicaServerRules.enableSyncmatica) return;
-        PacketDistributor.sendToAllPlayers(new SyncmaticaPlacementSyncPacket(new ArrayList<>(this.entries.values())));
+        SyncmaticaPlacementSyncPacket packet = new SyncmaticaPlacementSyncPacket(new ArrayList<>(this.entries.values()));
+        for (ServerPlayer player : this.server.getPlayerList().getPlayers()) {
+            if (player.connection.hasChannel(SyncmaticaPlacementSyncPacket.TYPE)) {
+                PacketDistributor.sendToPlayer(player, packet);
+            }
+        }
     }
 
     public boolean handleUpload(@NotNull ServerPlayer player, @NotNull SyncmaticaEntry entry, byte @NotNull [] fileBytes) {
@@ -112,6 +119,7 @@ public final class SyncmaticaServerManager {
 
     public void handleDownloadRequest(@NotNull ServerPlayer player, @NotNull UUID id) {
         if (!LitematicaServerRules.enableSyncmatica || this.repoDir == null) return;
+        if (!player.connection.hasChannel(SyncmaticaDownloadPacket.TYPE)) return;
         SyncmaticaEntry entry = this.entries.get(id);
         if (entry == null) return;
         Path file = this.repoDir.resolve(id + ".litematic");
@@ -126,8 +134,20 @@ public final class SyncmaticaServerManager {
 
     public void handleRemove(@NotNull ServerPlayer player, @NotNull UUID id) {
         if (!LitematicaServerRules.enableSyncmatica || this.repoDir == null) return;
-        SyncmaticaEntry removed = this.entries.remove(id);
-        if (removed == null) return;
+        SyncmaticaEntry existing = this.entries.get(id);
+        if (existing == null) return;
+        boolean isOwner = existing.owner().equalsIgnoreCase(player.getScoreboardName());
+        boolean isOp = player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
+        if (!isOwner && !isOp) {
+            LitematicaRG.LOGGER.warn(
+                "Player {} attempted to remove Syncmatica placement '{}' owned by {} without permission",
+                player.getScoreboardName(),
+                existing.name(),
+                existing.owner()
+            );
+            return;
+        }
+        this.entries.remove(id);
         try {
             Files.deleteIfExists(this.repoDir.resolve(id + ".litematic"));
             saveIndex();

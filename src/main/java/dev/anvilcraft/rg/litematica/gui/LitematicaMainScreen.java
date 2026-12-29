@@ -1,7 +1,7 @@
 package dev.anvilcraft.rg.litematica.gui;
 
 import dev.anvilcraft.rg.api.client.gui.RGConfigScreen;
-import dev.anvilcraft.rg.api.client.hud.RGClientNotifier;
+import dev.anvilcraft.rg.litematica.LitematicaClient;
 import dev.anvilcraft.rg.litematica.LitematicaClientRules;
 import dev.anvilcraft.rg.litematica.LitematicaRG;
 import dev.anvilcraft.rg.litematica.tool.ToolController;
@@ -27,12 +27,12 @@ public class LitematicaMainScreen extends Screen {
 
     @Override
     protected void init() {
-        int colW = 190;
-        int gap = 12;
+        int gap = 10;
+        int colW = Math.min(190, Math.max(120, (this.width - 28 - gap) / 2));
         int leftX = this.width / 2 - colW - gap / 2;
         int rightX = this.width / 2 + gap / 2;
-        int y = 52;
-        int step = 26;
+        int y = 48;
+        int step = 25;
 
         this.addRenderableWidget(Button.builder(
             Component.translatableWithFallback("litematica_rg.gui.placements", "Schematic Placements"),
@@ -62,30 +62,41 @@ public class LitematicaMainScreen extends Screen {
         ).bounds(leftX, y, colW, 20).build());
 
         this.addRenderableWidget(Button.builder(
-            Component.literal("Tool Mode Wheel: " + ToolController.getInstance().getCurrentMode().displayName().getString()),
+            Component.translatableWithFallback(
+                "litematica_rg.gui.main.tool_wheel",
+                "Tool Wheel: %s",
+                ToolController.getInstance().getCurrentMode().displayName()
+            ),
             b -> {
                 this.onClose();
                 ToolController.getInstance().openToolWheel();
             }
         ).bounds(rightX, y, colW, 20).build());
 
-        y += step + 8;
+        y += step + 6;
+        Component onLabel = Component.translatableWithFallback("litematica_rg.gui.state.on", "ON");
+        Component offLabel = Component.translatableWithFallback("litematica_rg.gui.state.off", "OFF");
+
         this.addRenderableWidget(Button.builder(
-            Component.literal("Rendering: " + (LitematicaClientRules.enableRendering ? "ON" : "OFF"))
-                .withStyle(LitematicaClientRules.enableRendering ? ChatFormatting.GREEN : ChatFormatting.RED),
+            Component.translatableWithFallback(
+                "litematica_rg.gui.main.rendering",
+                "Rendering: %s",
+                LitematicaClientRules.enableRendering ? onLabel : offLabel
+            ).withStyle(LitematicaClientRules.enableRendering ? ChatFormatting.GREEN : ChatFormatting.RED),
             b -> {
-                LitematicaClientRules.enableRendering = !LitematicaClientRules.enableRendering;
-                RGClientNotifier.notifyToggle("Schematic Rendering", LitematicaClientRules.enableRendering);
+                LitematicaClient.toggleBooleanRule("enable_rendering", "Schematic Rendering");
                 this.rebuildWidgets();
             }
         ).bounds(leftX, y, colW, 20).build());
 
         this.addRenderableWidget(Button.builder(
-            Component.literal("Easy Place: " + (LitematicaClientRules.easyPlaceMode ? "ON" : "OFF"))
-                .withStyle(LitematicaClientRules.easyPlaceMode ? ChatFormatting.GREEN : ChatFormatting.RED),
+            Component.translatableWithFallback(
+                "litematica_rg.gui.main.easy_place",
+                "Easy Place: %s",
+                LitematicaClientRules.easyPlaceMode ? onLabel : offLabel
+            ).withStyle(LitematicaClientRules.easyPlaceMode ? ChatFormatting.GREEN : ChatFormatting.RED),
             b -> {
-                LitematicaClientRules.easyPlaceMode = !LitematicaClientRules.easyPlaceMode;
-                RGClientNotifier.notifyToggle("Easy Place", LitematicaClientRules.easyPlaceMode);
+                LitematicaClient.toggleBooleanRule("easy_place_mode", "Easy Place");
                 this.rebuildWidgets();
             }
         ).bounds(rightX, y, colW, 20).build());

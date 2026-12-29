@@ -28,6 +28,7 @@ public final class PlacementManager {
 
     private final List<SchematicPlacement> placements = new ArrayList<>();
     private @Nullable UUID selectedId;
+    private boolean loaded = false;
 
     private PlacementManager() {
     }
@@ -36,11 +37,19 @@ public final class PlacementManager {
         return INSTANCE;
     }
 
+    public void ensureLoaded() {
+        if (!this.loaded) {
+            this.load();
+        }
+    }
+
     public List<SchematicPlacement> getPlacements() {
+        this.ensureLoaded();
         return Collections.unmodifiableList(this.placements);
     }
 
     public @Nullable SchematicPlacement getSelectedPlacement() {
+        this.ensureLoaded();
         if (this.placements.isEmpty()) {
             return null;
         }
@@ -55,10 +64,12 @@ public final class PlacementManager {
     }
 
     public void setSelectedId(@Nullable UUID id) {
+        this.ensureLoaded();
         this.selectedId = id;
     }
 
     public @Nullable SchematicPlacement getById(@NotNull UUID id) {
+        this.ensureLoaded();
         for (SchematicPlacement p : this.placements) {
             if (p.getId().equals(id)) {
                 return p;
@@ -68,6 +79,7 @@ public final class PlacementManager {
     }
 
     public @NotNull SchematicPlacement addPlacement(@NotNull SchematicPlacement placement) {
+        this.ensureLoaded();
         this.placements.removeIf(p -> p.getId().equals(placement.getId()));
         this.placements.add(placement);
         this.selectedId = placement.getId();
@@ -76,6 +88,7 @@ public final class PlacementManager {
     }
 
     public @Nullable SchematicPlacement createFromFile(@NotNull Path path, @NotNull BlockPos origin) {
+        this.ensureLoaded();
         LitematicSchematic schematic = SchematicManager.getInstance().load(path);
         if (schematic == null) {
             return null;
@@ -91,6 +104,7 @@ public final class PlacementManager {
     }
 
     public void removePlacement(@NotNull UUID id) {
+        this.ensureLoaded();
         this.placements.removeIf(p -> p.getId().equals(id));
         if (id.equals(this.selectedId)) {
             this.selectedId = this.placements.isEmpty() ? null : this.placements.getFirst().getId();
@@ -105,8 +119,16 @@ public final class PlacementManager {
     }
 
     public void load() {
+        this.loaded = true;
         this.placements.clear();
         JsonObject root = RGClientProfileStore.loadJson(LitematicaRG.MODID, PROFILE_NAME);
+        if (root.has("selectedId")) {
+            try {
+                this.selectedId = UUID.fromString(root.get("selectedId").getAsString());
+            } catch (Exception ignored) {
+                this.selectedId = null;
+            }
+        }
         if (!root.has("placements") || !root.get("placements").isJsonArray()) {
             return;
         }
@@ -115,7 +137,13 @@ public final class PlacementManager {
             JsonObject obj = el.getAsJsonObject();
             if (!obj.has("path")) continue;
             Path path = Path.of(obj.get("path").getAsString());
-            LitematicSchematic schematic = SchematicManager.getInstance().load(path);
+            LitematicSchematic schematic;
+            try {
+                schematic = SchematicManager.getInstance().load(path);
+            } catch (Exception e) {
+                LitematicaRG.LOGGER.warn("Deferred/failed loading schematic {}: {}", path, e.getMessage());
+                continue;
+            }
             if (schematic == null) continue;
             UUID id = obj.has("id") ? UUID.fromString(obj.get("id").getAsString()) : UUID.randomUUID();
             String name = obj.has("name") ? obj.get("name").getAsString() : schematic.getName();
@@ -139,6 +167,9 @@ public final class PlacementManager {
 
     public void save() {
         JsonObject root = new JsonObject();
+        if (this.selectedId != null) {
+            root.addProperty("selectedId", this.selectedId.toString());
+        }
         JsonArray arr = new JsonArray();
         for (SchematicPlacement p : this.placements) {
             if (p.getSchematicPath() == null) continue;

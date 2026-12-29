@@ -1,6 +1,7 @@
 package dev.anvilcraft.rg.litematica.gui;
 
 import dev.anvilcraft.rg.api.client.hud.RGClientNotifier;
+import dev.anvilcraft.rg.litematica.LitematicaClient;
 import dev.anvilcraft.rg.litematica.LitematicaClientRules;
 import dev.anvilcraft.rg.litematica.analysis.MaterialListEntry;
 import dev.anvilcraft.rg.litematica.analysis.MaterialListManager;
@@ -22,6 +23,10 @@ import java.util.List;
  * Material List GUI with world/inventory comparison, HUD toggle, and CSV/TXT export ({@code M + L}).
  */
 public class MaterialListScreen extends Screen {
+    private static final int HEADER_Y = 66;
+    private static final int LIST_TOP = 82;
+    private static final int ROW_H = 14;
+
     private final @Nullable Screen parent;
     private int scroll = 0;
 
@@ -30,44 +35,85 @@ public class MaterialListScreen extends Screen {
         this.parent = parent;
     }
 
+    private int contentWidth() {
+        return Math.min(520, Math.max(300, this.width - 24));
+    }
+
+    private int leftMargin(int contentW) {
+        return (this.width - contentW) / 2;
+    }
+
+    private int visibleRows() {
+        int bottom = this.height - 36;
+        return Math.max(1, (bottom - LIST_TOP) / ROW_H);
+    }
+
+    private void clampScroll(int entryCount) {
+        int maxScroll = Math.max(0, entryCount - this.visibleRows());
+        this.scroll = Math.clamp(this.scroll, 0, maxScroll);
+    }
+
     @Override
     protected void init() {
         this.clearWidgets();
         SchematicPlacement active = PlacementManager.getInstance().getSelectedPlacement();
-        MaterialListManager.getInstance().refresh(active);
+        List<MaterialListEntry> entries = MaterialListManager.getInstance().refresh(active);
+        this.clampScroll(entries.size());
 
-        int left = Math.max(20, (this.width - 520) / 2);
-        this.addRenderableWidget(Button.builder(Component.literal("Refresh"), b -> this.init())
-            .bounds(left, 38, 70, 20).build());
+        int contentW = this.contentWidth();
+        int left = this.leftMargin(contentW);
+        int gap = 4;
+        int btnW = Math.min(86, (contentW - gap * 3) / 4);
 
         this.addRenderableWidget(Button.builder(
-            Component.literal("HUD: " + (LitematicaClientRules.showMaterialListHud ? "ON" : "OFF"))
+            Component.translatableWithFallback("litematica_rg.gui.btn.refresh", "Refresh"),
+            b -> this.init()
+        ).bounds(left, 38, btnW, 20).build());
+
+        Component hudState = Component.translatableWithFallback(
+            LitematicaClientRules.showMaterialListHud ? "litematica_rg.gui.state.on" : "litematica_rg.gui.state.off",
+            LitematicaClientRules.showMaterialListHud ? "ON" : "OFF"
+        );
+        this.addRenderableWidget(Button.builder(
+            Component.translatableWithFallback("litematica_rg.gui.material_list.hud", "HUD: %s", hudState)
                 .withStyle(LitematicaClientRules.showMaterialListHud ? ChatFormatting.GREEN : ChatFormatting.RED),
             b -> {
-                LitematicaClientRules.showMaterialListHud = !LitematicaClientRules.showMaterialListHud;
+                LitematicaClient.toggleBooleanRule("show_material_list_hud", "Material List HUD");
                 this.init();
             }
-        ).bounds(left + 76, 38, 86, 20).build());
+        ).bounds(left + btnW + gap, 38, btnW, 20).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("Export CSV"), b -> {
-            String name = active != null ? active.getName() : "material_list";
-            try {
-                Path out = MaterialListManager.getInstance().exportCsv(name);
-                RGClientNotifier.toast(Component.literal("Exported: " + out.getFileName()), RGClientNotifier.COLOR_ENABLED);
-            } catch (Exception e) {
-                RGClientNotifier.toast(Component.literal("Export failed: " + e.getMessage()), RGClientNotifier.COLOR_DISABLED);
+        this.addRenderableWidget(Button.builder(
+            Component.translatableWithFallback("litematica_rg.gui.btn.export_csv", "Export CSV"),
+            b -> {
+                String name = active != null ? active.getName() : "material_list";
+                try {
+                    Path out = MaterialListManager.getInstance().exportCsv(name);
+                    RGClientNotifier.toast(
+                        Component.translatableWithFallback("litematica_rg.msg.exported", "Exported: %s", out.getFileName().toString()),
+                        RGClientNotifier.COLOR_ENABLED
+                    );
+                } catch (Exception e) {
+                    RGClientNotifier.toast(Component.literal("Export failed: " + e.getMessage()), RGClientNotifier.COLOR_DISABLED);
+                }
             }
-        }).bounds(left + 168, 38, 84, 20).build());
+        ).bounds(left + (btnW + gap) * 2, 38, btnW, 20).build());
 
-        this.addRenderableWidget(Button.builder(Component.literal("Export TXT"), b -> {
-            String name = active != null ? active.getName() : "material_list";
-            try {
-                Path out = MaterialListManager.getInstance().exportTxt(name);
-                RGClientNotifier.toast(Component.literal("Exported: " + out.getFileName()), RGClientNotifier.COLOR_ENABLED);
-            } catch (Exception e) {
-                RGClientNotifier.toast(Component.literal("Export failed: " + e.getMessage()), RGClientNotifier.COLOR_DISABLED);
+        this.addRenderableWidget(Button.builder(
+            Component.translatableWithFallback("litematica_rg.gui.btn.export_txt", "Export TXT"),
+            b -> {
+                String name = active != null ? active.getName() : "material_list";
+                try {
+                    Path out = MaterialListManager.getInstance().exportTxt(name);
+                    RGClientNotifier.toast(
+                        Component.translatableWithFallback("litematica_rg.msg.exported", "Exported: %s", out.getFileName().toString()),
+                        RGClientNotifier.COLOR_ENABLED
+                    );
+                } catch (Exception e) {
+                    RGClientNotifier.toast(Component.literal("Export failed: " + e.getMessage()), RGClientNotifier.COLOR_DISABLED);
+                }
             }
-        }).bounds(left + 258, 38, 84, 20).build());
+        ).bounds(left + (btnW + gap) * 3, 38, btnW, 20).build());
 
         this.addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> this.onClose())
             .bounds(this.width / 2 - 50, this.height - 28, 100, 20).build());
@@ -76,7 +122,8 @@ public class MaterialListScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (scrollY != 0) {
-            this.scroll = Math.max(0, this.scroll + (scrollY < 0 ? 1 : -1));
+            int maxScroll = Math.max(0, MaterialListManager.getInstance().getEntries().size() - this.visibleRows());
+            this.scroll = Math.clamp(this.scroll + (scrollY < 0 ? 1 : -1), 0, maxScroll);
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
@@ -88,26 +135,33 @@ public class MaterialListScreen extends Screen {
         graphics.fill(0, 0, this.width, 34, 0xEE18202D);
         graphics.text(this.font, this.title, (this.width - this.font.width(this.title)) / 2, 12, 0xFFF1F5F9, true);
 
-        int left = Math.max(20, (this.width - 520) / 2);
-        int y = 68;
-        graphics.text(this.font, "Block", left, y, 0xFFFBBF24, true);
-        graphics.text(this.font, "Total", left + 260, y, 0xFFFBBF24, true);
-        graphics.text(this.font, "Missing", left + 340, y, 0xFFFBBF24, true);
-        graphics.text(this.font, "In Inv", left + 420, y, 0xFFFBBF24, true);
-        y += 14;
+        int contentW = this.contentWidth();
+        int left = this.leftMargin(contentW);
+        int colInInv = left + contentW - 44;
+        int colMissing = colInInv - 56;
+        int colTotal = colMissing - 52;
+        int maxBlockW = Math.max(60, colTotal - left - 8);
+
+        graphics.text(this.font, Component.translatableWithFallback("litematica_rg.gui.material_list.col_block", "Block"), left, HEADER_Y, 0xFFFBBF24, true);
+        graphics.text(this.font, Component.translatableWithFallback("litematica_rg.gui.material_list.col_total", "Total"), colTotal, HEADER_Y, 0xFFFBBF24, true);
+        graphics.text(this.font, Component.translatableWithFallback("litematica_rg.gui.material_list.col_missing", "Missing"), colMissing, HEADER_Y, 0xFFFBBF24, true);
+        graphics.text(this.font, Component.translatableWithFallback("litematica_rg.gui.material_list.col_in_inv", "In Inv"), colInInv, HEADER_Y, 0xFFFBBF24, true);
 
         List<MaterialListEntry> entries = MaterialListManager.getInstance().getEntries();
+        this.clampScroll(entries.size());
+        int y = LIST_TOP;
         if (entries.isEmpty()) {
-            graphics.text(this.font, "No active schematic placement.", left, y + 6, 0xFF94A3B8, false);
+            Component empty = Component.translatableWithFallback("litematica_rg.gui.material_list.empty", "No active schematic placement.");
+            graphics.text(this.font, this.font.plainSubstrByWidth(empty.getString(), contentW), left, y + 4, 0xFF94A3B8, false);
         }
         int bottom = this.height - 36;
-        for (int i = this.scroll; i < entries.size() && y + 12 < bottom; i++, y += 14) {
+        for (int i = this.scroll; i < entries.size() && y + 12 <= bottom; i++, y += ROW_H) {
             MaterialListEntry e = entries.get(i);
             int color = e.missing() == 0 ? 0xFF4ADE80 : (e.availableInInventory() >= e.missing() ? 0xFF38BDF8 : 0xFFE2E8F0);
-            graphics.text(this.font, this.font.plainSubstrByWidth(e.block().getName().getString(), 245), left, y, color, false);
-            graphics.text(this.font, String.valueOf(e.totalRequired()), left + 260, y, 0xFFCBD5E1, false);
-            graphics.text(this.font, String.valueOf(e.missing()), left + 340, y, e.missing() > 0 ? 0xFFF87171 : 0xFF4ADE80, false);
-            graphics.text(this.font, String.valueOf(e.availableInInventory()), left + 420, y, 0xFFCBD5E1, false);
+            graphics.text(this.font, this.font.plainSubstrByWidth(e.block().getName().getString(), maxBlockW), left, y, color, false);
+            graphics.text(this.font, String.valueOf(e.totalRequired()), colTotal, y, 0xFFCBD5E1, false);
+            graphics.text(this.font, String.valueOf(e.missing()), colMissing, y, e.missing() > 0 ? 0xFFF87171 : 0xFF4ADE80, false);
+            graphics.text(this.font, String.valueOf(e.availableInInventory()), colInInv, y, 0xFFCBD5E1, false);
         }
         super.extractRenderState(graphics);
     }
