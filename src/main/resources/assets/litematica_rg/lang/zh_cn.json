@@ -73,6 +73,13 @@
   "litematica_rg.msg.saved": "已保存: %s",
   "litematica_rg.msg.project_saved": "项目 %s 已保存为 v%s",
   "litematica_rg.msg.create_selection_first": "请先创建一个区域选区",
+  "litematica_rg.msg.area_pos_1": "已设置选区点 1: %s",
+  "litematica_rg.msg.area_pos_2": "已设置选区点 2: %s",
+  "litematica_rg.msg.moved_placement": "已将投影“%s”移至 %s",
+  "litematica_rg.msg.exec_delete": "已在选区内执行删除",
+  "litematica_rg.msg.exec_fill": "已使用 %s 执行填充",
+  "litematica_rg.msg.picked": "已拾取: %s",
+  "litematica_rg.msg.easy_place_missing": "轻松放置: 缺少 %s",
 
   "litematica_rg.tool_mode.area_selection": "区域选择",
   "litematica_rg.tool_mode.schematic_placement": "投影放置",

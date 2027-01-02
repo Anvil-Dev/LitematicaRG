@@ -151,10 +151,12 @@ public final class ToolController {
             case AREA_SELECTION -> {
                 if (isLeftClick) {
                     AreaSelectionManager.getInstance().setPos1(target);
-                    RGClientNotifier.actionBar("Set Area Pos 1: " + target.toShortString());
+                    RGClientNotifier.actionBar(Component.translatableWithFallback(
+                        "litematica_rg.msg.area_pos_1", "Set Area Pos 1: %s", target.toShortString()));
                 } else {
                     AreaSelectionManager.getInstance().setPos2(target);
-                    RGClientNotifier.actionBar("Set Area Pos 2: " + target.toShortString());
+                    RGClientNotifier.actionBar(Component.translatableWithFallback(
+                        "litematica_rg.msg.area_pos_2", "Set Area Pos 2: %s", target.toShortString()));
                 }
                 event.setSwingHand(true);
                 event.setCanceled(true);
@@ -164,7 +166,12 @@ public final class ToolController {
                 if (sel != null && !isLeftClick) {
                     sel.setOrigin(target);
                     PlacementManager.getInstance().save();
-                    RGClientNotifier.actionBar("Moved placement '" + sel.getName() + "' to " + target.toShortString());
+                    RGClientNotifier.actionBar(Component.translatableWithFallback(
+                        "litematica_rg.msg.moved_placement",
+                        "Moved placement '%s' to %s",
+                        sel.getName(),
+                        target.toShortString()
+                    ));
                     event.setSwingHand(true);
                     event.setCanceled(true);
                 }
@@ -187,7 +194,10 @@ public final class ToolController {
             BlockPos max = sr.maxPos();
             player.connection.sendCommand(String.format("fill %d %d %d %d %d %d minecraft:air",
                 min.getX(), min.getY(), min.getZ(), max.getX(), max.getY(), max.getZ()));
-            RGClientNotifier.toast(Component.literal("Executed Delete in selection"), RGClientNotifier.COLOR_WARNING);
+            RGClientNotifier.toast(
+                Component.translatableWithFallback("litematica_rg.msg.exec_delete", "Executed Delete in selection"),
+                RGClientNotifier.COLOR_WARNING
+            );
         } else if (this.currentMode == ToolMode.FILL && sr != null && player.connection != null) {
             Identifier offhandId = BuiltInRegistries.ITEM.getKey(player.getOffhandItem().getItem());
             BlockPos min = sr.minPos();
@@ -195,7 +205,10 @@ public final class ToolController {
             String blockId = player.getOffhandItem().isEmpty() ? "minecraft:stone" : offhandId.toString();
             player.connection.sendCommand(String.format("fill %d %d %d %d %d %d %s",
                 min.getX(), min.getY(), min.getZ(), max.getX(), max.getY(), max.getZ(), blockId));
-            RGClientNotifier.toast(Component.literal("Executed Fill with " + blockId), RGClientNotifier.COLOR_INFO);
+            RGClientNotifier.toast(
+                Component.translatableWithFallback("litematica_rg.msg.exec_fill", "Executed Fill with %s", blockId),
+                RGClientNotifier.COLOR_INFO
+            );
         } else {
             RGClientNotifier.actionBar(this.currentMode.displayName().getString() + " @ " + target.toShortString());
         }

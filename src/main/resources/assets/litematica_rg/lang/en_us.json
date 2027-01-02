@@ -73,6 +73,13 @@
   "litematica_rg.msg.saved": "Saved: %s",
   "litematica_rg.msg.project_saved": "Project %s saved v%s",
   "litematica_rg.msg.create_selection_first": "Create an area selection first",
+  "litematica_rg.msg.area_pos_1": "Set Area Pos 1: %s",
+  "litematica_rg.msg.area_pos_2": "Set Area Pos 2: %s",
+  "litematica_rg.msg.moved_placement": "Moved placement '%s' to %s",
+  "litematica_rg.msg.exec_delete": "Executed Delete in selection",
+  "litematica_rg.msg.exec_fill": "Executed Fill with %s",
+  "litematica_rg.msg.picked": "Picked: %s",
+  "litematica_rg.msg.easy_place_missing": "Easy Place: missing %s",
 
   "litematica_rg.tool_mode.area_selection": "Area Selection",
   "litematica_rg.tool_mode.schematic_placement": "Schematic Placement",

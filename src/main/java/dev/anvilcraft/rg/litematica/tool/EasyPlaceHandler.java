@@ -8,6 +8,7 @@ import dev.anvilcraft.rg.litematica.selection.LayerMode;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -71,7 +72,8 @@ public final class EasyPlaceHandler {
         Item item = expected.getBlock().asItem();
         if (item == Items.AIR) return false;
         if (selectItemInHotbar(player, item)) {
-            RGClientNotifier.actionBar("Picked: " + expected.getBlock().getName().getString());
+            RGClientNotifier.actionBar(Component.translatableWithFallback(
+                "litematica_rg.msg.picked", "Picked: %s", expected.getBlock().getName()));
             return true;
         }
         return false;
@@ -100,7 +102,8 @@ public final class EasyPlaceHandler {
         if (!selectItemInHotbar(player, needed)) {
             // Prevent accidental placement of the wrong block
             event.setCanceled(true);
-            RGClientNotifier.actionBar("Easy Place: missing " + expected.getBlock().getName().getString());
+            RGClientNotifier.actionBar(Component.translatableWithFallback(
+                "litematica_rg.msg.easy_place_missing", "Easy Place: missing %s", expected.getBlock().getName()));
         }
     }
 
