@@ -76,7 +76,7 @@ public class MaterialListScreen extends Screen {
         );
         this.addRenderableWidget(Button.builder(
             Component.translatableWithFallback("litematica_rg.gui.material_list.hud", "HUD: %s", hudState)
-                .withStyle(LitematicaClientRules.showMaterialListHud ? ChatFormatting.GREEN : ChatFormatting.RED),
+                .withStyle(style -> style.withColor(LitematicaClientRules.showMaterialListHud ? 0xFF55FF55 : 0xFFFF6B6B)),
             b -> {
                 LitematicaClient.toggleBooleanRule("show_material_list_hud", "Material List HUD");
                 this.init();
@@ -162,6 +162,17 @@ public class MaterialListScreen extends Screen {
             graphics.text(this.font, String.valueOf(e.totalRequired()), colTotal, y, 0xFFCBD5E1, false);
             graphics.text(this.font, String.valueOf(e.missing()), colMissing, y, e.missing() > 0 ? 0xFFF87171 : 0xFF4ADE80, false);
             graphics.text(this.font, String.valueOf(e.availableInInventory()), colInInv, y, 0xFFCBD5E1, false);
+        }
+        int visible = this.visibleRows();
+        if (entries.size() > visible) {
+            int trackTop = LIST_TOP;
+            int trackH = Math.max(1, bottom - trackTop);
+            int barX = left + contentW + 4;
+            int thumbH = Math.max(16, (int) ((double) visible * trackH / entries.size()));
+            int maxScroll = Math.max(1, entries.size() - visible);
+            int thumbY = trackTop + (int) ((double) this.scroll / maxScroll * (trackH - thumbH));
+            graphics.fill(barX, trackTop, barX + 4, bottom, 0x44334155);
+            graphics.fill(barX, thumbY, barX + 4, thumbY + thumbH, 0xCC64748B);
         }
         super.extractRenderState(graphics);
     }

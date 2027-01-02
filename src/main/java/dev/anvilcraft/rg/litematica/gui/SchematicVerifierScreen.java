@@ -6,6 +6,7 @@ import dev.anvilcraft.rg.litematica.placement.PlacementManager;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -57,7 +58,7 @@ public class SchematicVerifierScreen extends Screen {
             );
             this.addRenderableWidget(Button.builder(
                 Component.translatableWithFallback("litematica_rg.gui.verifier.highlight", "Highlight: %s", stateComp)
-                    .withStyle(highlighted ? ChatFormatting.GREEN : ChatFormatting.GRAY),
+                    .withStyle(style -> style.withColor(highlighted ? 0xFF55FF55 : 0xFFFF6B6B)),
                 b -> {
                     verifier.toggleHighlight(cat);
                     this.init();
@@ -68,12 +69,17 @@ public class SchematicVerifierScreen extends Screen {
                 Component.translatableWithFallback(
                     ignored ? "litematica_rg.gui.verifier.ignored" : "litematica_rg.gui.verifier.active",
                     ignored ? "Ignored" : "Active"
-                ).withStyle(ignored ? ChatFormatting.RED : ChatFormatting.AQUA),
+                ).withStyle(style -> style.withColor(ignored ? 0xFFFF6B6B : 0xFF38BDF8)),
                 b -> {
                     verifier.toggleIgnore(cat);
                     this.init();
                 }
-            ).bounds(left + contentW - btnW, y, btnW, 20).build());
+            ).bounds(left + contentW - btnW, y, btnW, 20)
+                .tooltip(Tooltip.create(Component.translatableWithFallback(
+                    "litematica_rg.gui.verifier.ignore_tooltip",
+                    "Click to ignore or include this mismatch category"
+                )))
+                .build());
 
             y += 26;
         }

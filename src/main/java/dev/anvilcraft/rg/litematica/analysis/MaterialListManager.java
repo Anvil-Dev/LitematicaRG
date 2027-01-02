@@ -174,7 +174,11 @@ public final class MaterialListManager implements HudLayer {
             return;
         }
 
-        Component header = Component.literal("Materials: " + active.getName()).withStyle(ChatFormatting.GOLD);
+        Component header = Component.translatableWithFallback(
+            "litematica_rg.hud.materials",
+            "Materials: %s",
+            active.getName()
+        ).withStyle(ChatFormatting.GOLD);
         int width = font.width(header) + 12;
         List<Component> lines = new ArrayList<>(toShow.size());
         for (MaterialListEntry e : toShow) {
@@ -190,8 +194,8 @@ public final class MaterialListManager implements HudLayer {
         int x = graphics.guiWidth() - width - 8;
         int y = 8;
 
-        graphics.fill(x - 1, y - 1, x + width + 1, y + boxHeight + 1, 0xCC334155);
-        graphics.fill(x, y, x + width, y + boxHeight, 0xBB10151E);
+        graphics.fill(x - 1, y - 1, x + width + 1, y + boxHeight + 1, 0xEE334155);
+        graphics.fill(x, y, x + width, y + boxHeight, 0xEA0F172A);
         graphics.text(font, header, x + 6, y + 4, 0xFFFBBF24, true);
         for (int i = 0; i < lines.size(); i++) {
             graphics.text(font, lines.get(i), x + 6, y + 4 + (i + 1) * lineHeight, 0xFFE2E8F0, false);

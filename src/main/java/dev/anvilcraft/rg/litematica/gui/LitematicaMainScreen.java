@@ -82,7 +82,7 @@ public class LitematicaMainScreen extends Screen {
                 "litematica_rg.gui.main.rendering",
                 "Rendering: %s",
                 LitematicaClientRules.enableRendering ? onLabel : offLabel
-            ).withStyle(LitematicaClientRules.enableRendering ? ChatFormatting.GREEN : ChatFormatting.RED),
+            ).withStyle(style -> style.withColor(LitematicaClientRules.enableRendering ? 0xFF55FF55 : 0xFFFF6B6B)),
             b -> {
                 LitematicaClient.toggleBooleanRule("enable_rendering", "Schematic Rendering");
                 this.rebuildWidgets();
@@ -94,7 +94,7 @@ public class LitematicaMainScreen extends Screen {
                 "litematica_rg.gui.main.easy_place",
                 "Easy Place: %s",
                 LitematicaClientRules.easyPlaceMode ? onLabel : offLabel
-            ).withStyle(LitematicaClientRules.easyPlaceMode ? ChatFormatting.GREEN : ChatFormatting.RED),
+            ).withStyle(style -> style.withColor(LitematicaClientRules.easyPlaceMode ? 0xFF55FF55 : 0xFFFF6B6B)),
             b -> {
                 LitematicaClient.toggleBooleanRule("easy_place_mode", "Easy Place");
                 this.rebuildWidgets();

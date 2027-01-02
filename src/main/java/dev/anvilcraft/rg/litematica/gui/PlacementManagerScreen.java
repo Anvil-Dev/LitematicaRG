@@ -150,7 +150,7 @@ public class PlacementManagerScreen extends Screen {
                     Component.translatableWithFallback(
                         p.isEnabled() ? "litematica_rg.gui.state.on" : "litematica_rg.gui.state.off",
                         p.isEnabled() ? "ON" : "OFF"
-                    ).withStyle(p.isEnabled() ? ChatFormatting.GREEN : ChatFormatting.RED),
+                    ).withStyle(style -> style.withColor(p.isEnabled() ? 0xFF55FF55 : 0xFFFF6B6B)),
                     b -> {
                         p.setEnabled(!p.isEnabled());
                         PlacementManager.getInstance().save();
@@ -284,6 +284,19 @@ public class PlacementManagerScreen extends Screen {
                 String text = e.name() + " (" + e.owner() + ") @ " + e.origin().toShortString();
                 graphics.text(this.font, this.font.plainSubstrByWidth(text, maxTextW), left, y, 0xFFE2E8F0, false);
             }
+        }
+
+        int totalItems = this.currentListSize();
+        int visible = this.visibleRows();
+        if (totalItems > visible) {
+            int trackTop = LIST_TOP;
+            int trackH = Math.max(1, bottom - trackTop);
+            int barX = left + contentW + 4;
+            int thumbH = Math.max(16, (int) ((double) visible * trackH / totalItems));
+            int maxScroll = Math.max(1, totalItems - visible);
+            int thumbY = trackTop + (int) ((double) this.scroll / maxScroll * (trackH - thumbH));
+            graphics.fill(barX, trackTop, barX + 4, bottom, 0x44334155);
+            graphics.fill(barX, thumbY, barX + 4, thumbY + thumbH, 0xCC64748B);
         }
 
         super.extractRenderState(graphics);
